@@ -8,6 +8,7 @@ const TYPES = {
   percent: { label: 'процент', glyph: '%', width: 140 },
 };
 const DEL_COL_WIDTH = 48;
+const MIN_COL_WIDTH = 64;
 /* Default column width; the text column is narrower on phones. */
 const colWidth = c => c.width || (c.type === 'text' && window.innerWidth < 600 ? 200 : TYPES[c.type].width);
 
@@ -269,7 +270,8 @@ function renderBlock(b) {
   const table = h('table', { style: { width: tableWidth(b) } },
     h('colgroup', {},
       b.columns.map(c => h('col', { style: { width: colWidth(c) + 'px' } })),
-      h('col', { style: { width: DEL_COL_WIDTH + 'px' } })),
+      // Колонка с ✕ без ширины: свободное место окна уходит в неё, а не размазывается по всем колонкам
+      h('col')),
     h('thead', {}, h('tr', {}, b.columns.map((c, i) => renderTh(b, c, i)), h('th', { 'aria-label': 'Действия' }))),
     h('tbody', {}, b.rows.map(r => renderRow(b, r))));
 
@@ -434,19 +436,30 @@ function deleteColumn(b, c) {
   rerenderBlock(b);
 }
 
-/* Drag the edge of a column header to change its width. */
+/* Drag the edge of a column header: only the two columns next to that edge change
+   (left grows, right shrinks), so the table keeps its width. The last column's edge
+   changes just that column. */
 function startColResize(e, b, c, i, grip) {
   e.preventDefault();
   const table = grip.closest('table');
-  const col = table.querySelectorAll('col')[i];
+  const cols = table.querySelectorAll('col');
+  const next = b.columns[i + 1];
   const startX = e.clientX;
   const startW = colWidth(c);
+  const pairW = next ? startW + colWidth(next) : 0;
   grip.setPointerCapture(e.pointerId);
   grip.classList.add('active');
   const move = ev => {
-    c.width = Math.max(64, Math.round(startW + ev.clientX - startX));
-    col.style.width = c.width + 'px';
-    table.style.width = tableWidth(b);
+    const w = Math.max(MIN_COL_WIDTH, Math.round(startW + ev.clientX - startX));
+    if (next) {
+      c.width = Math.min(w, pairW - MIN_COL_WIDTH);
+      next.width = pairW - c.width;
+      cols[i + 1].style.width = next.width + 'px';
+    } else {
+      c.width = w;
+      table.style.width = tableWidth(b);
+    }
+    cols[i].style.width = c.width + 'px';
   };
   const up = () => {
     grip.classList.remove('active');

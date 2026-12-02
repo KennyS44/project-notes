@@ -296,7 +296,7 @@ th { position: relative; text-align: left; font-weight: 400; border-bottom-color
 .pct-bar i { display: block; height: 100%; width: calc(var(--p, 0) * 1%); background: var(--sun); transition: width .5s var(--ease), background .5s var(--ease); }
 .pct-cell.done .pct-bar i { background: var(--ink); }
 
-td.cell-del { text-align: center; }
+td.cell-del { text-align: left; }
 
 .block-foot { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px; }
 
