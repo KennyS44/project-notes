@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Quick Resto API — кратко и понятно</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23efeeec'/%3E%3Ccircle cx='8' cy='8' r='5' fill='%23b8352d'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('project-notes:theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <style>
+    :root {
+      --paper: #efeeec; --card: #f8f7f5; --ink: #252626; --muted: #5c5b58;
+      --line: #d6d4cf; --sun: #b8352d; --wash: #e6e4e0;
+      --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+      --sans: "Nunito Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    [data-theme="dark"] {
+      --paper: #1b1e26; --card: #222633; --ink: #e4e4e4; --muted: #a3a7b3;
+      --line: #3a3f4d; --sun: #ee8a80; --wash: #2e3342;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 var(--serif); }
+    main { max-width: 720px; margin: 0 auto; padding: 32px 16px; }
+    h1, h2, h3 { font-family: var(--sans); font-weight: 600; line-height: 1.25; margin: 0; }
+    h1 { font-size: 32px; }
+    h2 { font-size: 24px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+    h3 { font-size: 20px; margin-top: 24px; }
+    p, ul, ol { margin: 12px 0 0; }
+    li + li { margin-top: 4px; }
+    a { color: var(--sun); text-underline-offset: 2px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 14px; }
+    .lead { font-size: 20px; margin-top: 16px; }
+    code { font: 14px/1.5 var(--mono); background: var(--wash); padding: 0 4px; border-radius: 4px; overflow-wrap: anywhere; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-top: 16px; }
+    .card > :first-child { margin-top: 0; }
+    .card.accent { border-left: 4px solid var(--sun); }
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 16px; }
+    th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+    th { font: 600 14px/1.5 var(--sans); color: var(--muted); }
+    .tag { font: 600 14px/1.5 var(--sans); }
+    nav.toc { font-family: var(--sans); }
+    nav.toc ol { padding-left: 24px; }
+    nav.toc a { display: inline-block; min-height: 32px; padding: 4px 0; }
+    ul.check { list-style: none; padding-left: 0; }
+    ul.check li::before { content: "☐  "; color: var(--muted); }
+    footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Quick Resto API — кратко и понятно</h1>
+    <p class="lead">Можно ли сделать Telegram-бота для бара, который сообщает, что напиток заканчивается, и показывает таблицу остатков.</p>
+    <p class="muted small">Источник: официальная документация <a href="https://quickresto.ru/api/">quickresto.ru/api</a> (Back Office API, версия 2.95) и сайт quickresto.ru. Прочитано 14.12.2026. Тариф бара — «Про».</p>
+  </header>
+
+  <div class="card accent">
+    <h3>Коротко</h3>
+    <ul>
+      <li><strong>Уведомления «заканчивается» в Telegram у Quick Resto уже есть.</strong> Они бесплатные и входят в подписку. Нужно только включить.</li>
+      <li><strong>Таблица остатков по возрастанию</strong> (закончилось / скоро закончится) — это свой бот через API. Технически всё для этого в API есть.</li>
+      <li>Входит ли API в тариф «Про», на сайте не написано. Это нужно спросить у поддержки Quick Resto.</li>
+    </ul>
+  </div>
+
+  <nav class="toc card" aria-label="Содержание">
+    <ol>
+      <li><a href="#what">Что такое API</a></li>
+      <li><a href="#login">Как войти</a></li>
+      <li><a href="#actions">Пять действий</a></li>
+      <li><a href="#sections">Все разделы API</a></li>
+      <li><a href="#stock">Где остатки</a></li>
+      <li><a href="#missing">Чего в API нет</a></li>
+      <li><a href="#how">Вывод: уведомления и Telegram</a></li>
+      <li><a href="#checklist">Чек-лист для владельца бара</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="what">1. Что такое API</h2>
+  <p>API — это «служебный вход» в бэк-офис Quick Resto для программ. Программа (наш бот) спрашивает, например, «дай список товаров на складе» и получает ответ в виде текста JSON. Касса и терминалы при этом не трогаются.</p>
+
+  <h2 id="login">2. Как войти</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Что</th><th>Как</th></tr>
+    <tr><td>Адрес</td><td><code>https://ИМЯ_ОБЛАКА.quickresto.ru/platform/online/api/…</code></td></tr>
+    <tr><td>Имя облака</td><td>первая часть адреса бэк-офиса: <code>mybar.quickresto.ru</code> → <code>mybar</code></td></tr>
+    <tr><td>Логин и пароль</td><td>бэк-офис → <strong>Предприятие → Настройки</strong> (так сказано в документации)</td></tr>
+    <tr><td>Способ входа</td><td>логин + пароль (Basic Auth)</td></tr>
+    <tr><td>Обязательные заголовки</td><td><code>Content-Type: application/json</code>, <code>Connection: keep-alive</code></td></tr>
+  </table></div>
+  <p>Если логина и пароля API в настройках нет, значит доступ не подключён. Нужно обратиться в поддержку: <a href="mailto:support@quickresto.ru">support@quickresto.ru</a>, <a href="tel:88005002138">8 800 500-21-38</a>.</p>
+  <p>Логин и пароль API открывают все данные бара. Их нельзя пересылать в открытых чатах.</p>
+
+  <h2 id="actions">3. Пять действий — одинаковые для всех разделов</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Действие</th><th>Что делает</th><th>Нужно боту</th></tr>
+    <tr><td><code>list</code></td><td>список записей: можно листать, сортировать, фильтровать</td><td>да</td></tr>
+    <tr><td><code>read</code></td><td>одна запись целиком, по номеру</td><td>да</td></tr>
+    <tr><td><code>create</code></td><td>создать</td><td>нет</td></tr>
+    <tr><td><code>update</code></td><td>изменить</td><td>нет</td></tr>
+    <tr><td><code>remove</code></td><td>удалить</td><td>нет</td></tr>
+  </table></div>
+  <p>Боту нужно только чтение, поэтому он ничего не сломает. Раздел указывается двумя параметрами: <code>moduleName</code> и <code>className</code>.</p>
+  <p><strong>Фильтры:</strong> равно, не равно, больше, меньше, содержит, период дат «с … по …». В документации есть пометка: «некоторые поля не поддерживают фильтрацию».</p>
+  <p><strong>Ошибки:</strong> <code>401</code> — неверный логин или пароль, <code>400</code> — неправильный запрос.</p>
+
+  <h2 id="sections">4. Все разделы API</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Группа</th><th>Что внутри</th></tr>
+    <tr><td><strong>Номенклатура</strong></td><td>Блюда, Модификаторы, <strong>Ингредиенты</strong>, Полуфабрикаты</td></tr>
+    <tr><td><strong>Склад</strong></td><td><strong>Склады</strong>, приходные и расходные накладные, перемещения, акты списания, приготовления, разбора, переработки, <strong>инвентаризации</strong>, заявки</td></tr>
+    <tr><td><strong>Продажи</strong></td><td><strong>Чеки</strong>, пречеки, отмены, внесения и инкассации, кассовые смены</td></tr>
+    <tr><td>CRM</td><td>Клиенты, бонусы, группы клиентов, скидки, надбавки, акции</td></tr>
+    <tr><td>Предприятие</td><td>Настройки, организации, заведения, места приготовления и реализации, доставка</td></tr>
+    <tr><td>Справочники</td><td>Единицы измерения, тэги, контрагенты (поставщики), причины списания, типы оплат, фасовки, НДС, справочник алкоголя</td></tr>
+    <tr><td>Персонал</td><td>Сотрудники, должности</td></tr>
+    <tr><td>Устройства</td><td>Терминалы, фискальные регистраторы, банковские терминалы, принтеры, СБП</td></tr>
+  </table></div>
+  <p class="muted small">Жирным выделено то, что нужно для бота остатков.</p>
+
+  <h2 id="stock">5. Где остатки — самое важное</h2>
+
+  <h3>Способ А — карточка товара (Ингредиенты)</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Поле</th><th>Что значит</th></tr>
+    <tr><td><code>name</code></td><td>название</td></tr>
+    <tr><td><code>storeQuantityKg</code></td><td><strong>остаток на всех складах вместе, в кг</strong></td></tr>
+    <tr><td><code>ratio</code></td><td>сколько кг весит 1 единица (бутылка, штука). Остаток в штуках = <code>storeQuantityKg ÷ ratio</code></td></tr>
+    <tr><td><code>limit</code></td><td><strong>лимит остатка</strong>: ниже него товар «заканчивается»</td></tr>
+    <tr><td><code>measureUnit</code></td><td>единица измерения</td></tr>
+    <tr><td><code>parentItem</code></td><td>группа товаров («Крепкий алкоголь», «Пиво»…)</td></tr>
+    <tr><td><code>code1C</code></td><td>код товара в 1С</td></tr>
+  </table></div>
+  <p>Плюс: одним запросом приходят все товары вместе с лимитами. Минус: остаток общий по всем складам.</p>
+
+  <h3>Способ Б — чеки (расход продуктов)</h3>
+  <p>В каждом чеке есть список «Расход продуктов». В нём видно, какой продукт и с какого склада списался, сколько списано и <strong>сколько осталось на этом складе</strong> (в штуках или литрах).</p>
+  <ul>
+    <li>остаток по <strong>конкретному складу</strong> (бар, подсобка);</li>
+    <li><strong>скорость расхода</strong>: «джин уходит по 2 бутылки в день, хватит на 1 день».</li>
+  </ul>
+
+  <h3>Способ В — акты инвентаризации</h3>
+  <p>Фактический остаток на дату пересчёта, недостача и излишек в рублях. Подходит для отчёта после инвентаризации, а не для текущих остатков.</p>
+
+  <h2 id="missing">6. Чего в API нет</h2>
+  <ul>
+    <li>Нет вебхуков: Quick Resto сам не сообщает о событиях. Бот спрашивает остатки по расписанию, например раз в 10–15 минут.</li>
+    <li>Не указаны лимиты на частоту запросов.</li>
+    <li>Нет запросов для настройки уведомлений: раздел упомянут в оглавлении, но пустой.</li>
+    <li>Нет описания обмена с 1С, есть только поля «Код 1С».</li>
+    <li>Не сказано, на каких тарифах доступен API и сколько он стоит.</li>
+  </ul>
+
+  <h2 id="how">7. Вывод: как подключить уведомления и Telegram</h2>
+
+  <div class="card accent">
+    <h3>Шаг 1. Встроенные уведомления Quick Resto в Telegram</h3>
+    <p class="tag">Бесплатно · входит в подписку · без программиста</p>
+    <p>На <a href="https://quickresto.ru/notifications/">странице уведомлений</a> Quick Resto написано: «Для любого продукта можно установить порог по наличию на складе. Как только значение станет критическим — сообщим, что ингредиент заканчивается». Канал можно выбрать: приложение, почта или Telegram.</p>
+    <ol>
+      <li>В карточке каждого товара задать <strong>«Лимит остатка»</strong>. Лимит можно задать и отдельно для каждого склада, на вкладке «Текущий остаток».</li>
+      <li>Бэк-офис → <strong>Предприятие → Настройки → вкладка «Уведомления»</strong>.</li>
+      <li>Включить уведомление об остатках и выбрать канал <strong>Telegram</strong>.</li>
+    </ol>
+    <p class="muted small">Точные кнопки подключения Telegram на сайте не описаны. Если что-то непонятно, поддержка подскажет.</p>
+  </div>
+
+  <div class="card">
+    <h3>Шаг 2. Свой бот — таблица остатков</h3>
+    <p class="tag">Нужен доступ к API</p>
+    <p>Этот бот делает то, чего встроенные уведомления не обещают:</p>
+    <ul>
+      <li>по команде <code>/ostatki</code> присылает таблицу по возрастанию остатка в двух группах: 🔴 закончилось и 🟡 скоро закончится;</li>
+      <li>показывает остатки по каждому складу;</li>
+      <li>позже можно добавить прогноз «хватит на N дней» по скорости продаж.</li>
+    </ul>
+    <p><strong>Как запускаем:</strong></p>
+    <ol>
+      <li>Владелец узнаёт у поддержки, входит ли API в тариф «Про», и берёт логин и пароль API.</li>
+      <li>Создаём бота в Telegram через @BotFather и добавляем его в группу персонала.</li>
+      <li>Бот живёт в бесплатной облачной функции, например Yandex Cloud Functions или Cloudflare Workers. Обычная страница сайта для этого не подходит.</li>
+      <li>Пароли и токены хранятся в защищённых настройках облака, а не в коде.</li>
+      <li>Проверяем на реальных данных: сверяем таблицу бота с бэк-офисом.</li>
+    </ol>
+  </div>
+
+  <p><strong>Совет:</strong> начать с шага 1, это бесплатно и работает сразу. Бот из шага 2 делать, если владельцу нужна таблица остатков.</p>
+
+  <h2 id="checklist">8. Чек-лист для владельца бара</h2>
+  <ul class="check">
+    <li>Остатки ведутся в Quick Resto (раздел «Склад»)?</li>
+    <li>Заданы ли лимиты остатка у товаров?</li>
+    <li>Включены ли уведомления в Telegram (Предприятие → Настройки → Уведомления)?</li>
+    <li>Входит ли API в тариф «Про»? Если нет — сколько стоит подключить?</li>
+    <li>Есть ли логин и пароль API в «Предприятие → Настройки»?</li>
+    <li>Сколько складов (бар, подсобка…)?</li>
+    <li>Кому слать сообщения: одному человеку или в группу персонала?</li>
+  </ul>
+
+  <footer class="muted small">
+    <p>Источники: <a href="https://quickresto.ru/api/">документация API</a> · <a href="https://quickresto.ru/notifications/">уведомления Quick Resto</a> · <a href="https://quickresto.ru/price/">тарифы</a></p>
+  </footer>
+</main>
+</body>
+</html>
